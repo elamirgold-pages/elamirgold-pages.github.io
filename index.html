@@ -4,52 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#6f5714">
+<meta name="theme-color" content="#1a2833">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ورشة الأمير جولد">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>ورشة الأمير جولد</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:Tahoma,Arial,sans-serif;background:#f4f1ea;margin:0;color:#1b1b1b;font-size:18px}
-header{background:#6f5714;color:#fff;padding:14px 20px;font-size:24px;font-weight:bold;display:flex;align-items:center;gap:12px;min-height:64px}
+body{font-family:Tahoma,Arial,sans-serif;background:#1f2f3a;margin:0;color:#f2e8d5;font-size:18px}
+header{background:#1a2833;color:#eec98d;padding:14px 20px;font-size:24px;font-weight:bold;display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid #35505f}
 header .title{flex:1}
-header button.back{background:#fff;color:#6f5714;font-size:17px;font-weight:bold;padding:8px 16px;min-height:44px;border-radius:10px}
+header button.back{background:#eec98d;color:#1a2833;font-size:17px;font-weight:bold;padding:8px 16px;min-height:44px;border-radius:10px}
 main{max-width:1000px;margin:auto;padding:16px}
 .hidden{display:none!important}
-.card{background:#fff;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 1px 4px #0002}
-h3{margin:0 0 10px;font-size:22px}
+.card{background:#263b47;border:1px solid #3a586a;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #0005}
+h3{margin:0 0 10px;font-size:22px;color:#f6efdf}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-label{display:block;font-size:16px;font-weight:bold;margin-bottom:6px;color:#3a3a3a}
-input,select{width:100%;padding:12px;font-size:18px;border:2px solid #b9b2a0;border-radius:10px;font-family:inherit;background:#fff;color:#111}
-input:focus,select:focus{outline:3px solid #c9a227;border-color:#6f5714}
-button{padding:12px 20px;font-size:18px;font-weight:bold;border:0;border-radius:10px;background:#6f5714;color:#fff;cursor:pointer;font-family:inherit;min-height:48px}
-button.sec{background:#4a4a4a}button.del{background:#a3231b;padding:8px 14px;font-size:16px}button.ed{background:#1f5c30;padding:8px 14px;font-size:16px}
+label{display:block;font-size:16px;font-weight:bold;margin-bottom:6px;color:#e6d6b6}
+input,select{width:100%;padding:12px;font-size:18px;border:2px solid #4f7183;border-radius:10px;font-family:inherit;background:#15222b;color:#fff}
+input::placeholder{color:#93a9b6}
+input:focus,select:focus{outline:3px solid #eec98d;border-color:#eec98d}
+button{padding:12px 20px;font-size:18px;font-weight:bold;border:0;border-radius:10px;background:#e3b371;color:#1a2833;cursor:pointer;font-family:inherit;min-height:48px}
+button.sec{background:#3d5a6b;color:#f2e8d5}button.del{background:#b23a30;color:#fff;padding:8px 14px;font-size:16px}button.ed{background:#2f7a4a;color:#fff;padding:8px 14px;font-size:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
-/* home */
-.big{display:block;width:100%;min-height:86px;font-size:26px;font-weight:bold;border-radius:16px;margin:0 0 16px;background:#6f5714;color:#fff;box-shadow:0 3px 8px #0002;line-height:1.3}
-.big.alt{background:#2f4a2a}
+.logo{display:block;width:100%;max-width:520px;margin:0 auto 16px;border-radius:16px}
+.big{display:block;width:100%;min-height:86px;font-size:26px;font-weight:bold;border-radius:16px;margin:0 0 16px;background:linear-gradient(180deg,#f0cf9a,#dca95f);color:#1a2833;box-shadow:0 3px 10px #0006;line-height:1.3}
+.big.alt{background:#3d5a6b;color:#f6efdf}
 .big:active{transform:translateY(1px)}
-.today h2{margin:0 0 14px;font-size:24px;color:#3a2f0c}
+.today h2{margin:0 0 14px;font-size:24px;color:#eec98d}
 .todayGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.todayGrid>div{background:#f7f4ec;border:1px solid #e2dbc9;border-radius:12px;padding:12px}
-.todayGrid .num{display:block;font-size:30px;font-weight:bold;color:#3a2f0c;line-height:1.2}
-.todayGrid .lbl{display:block;font-size:15px;color:#555;margin-top:4px}
+.todayGrid>div{background:#1b2b34;border:1px solid #3a586a;border-radius:12px;padding:12px}
+.todayGrid .num{display:block;font-size:30px;font-weight:bold;color:#f4c98a;line-height:1.2}
+.todayGrid .lbl{display:block;font-size:15px;color:#b9c9d3;margin-top:4px}
 .todayGrid .wide{grid-column:1 / -1}
-/* log */
 table{width:100%;border-collapse:collapse;font-size:17px}
-th,td{padding:10px;border-bottom:1px solid #ddd;text-align:right}
-th{background:#eee}
-.tot{font-weight:bold;font-size:18px;display:flex;flex-wrap:wrap;gap:8px 20px}
+th,td{padding:10px;border-bottom:1px solid #3a586a;text-align:right}
+th{background:#2f4a59;color:#f6efdf}
+.tot{font-weight:bold;font-size:18px;display:flex;flex-wrap:wrap;gap:8px 20px;color:#f2e8d5}
 .tot span{white-space:nowrap}
 @media(max-width:700px){
  thead{display:none}
  table,tbody,tr,td{display:block;width:100%}
- tr{border:1px solid #e0dbcd;border-radius:12px;margin-bottom:12px;padding:10px 14px;background:#fdfcf8}
+ tr{border:1px solid #3a586a;border-radius:12px;margin-bottom:12px;padding:10px 14px;background:#1e2f39}
  td{border:0;padding:5px 0;font-size:17px;display:grid;grid-template-columns:6.5em 1fr;gap:10px;overflow-wrap:anywhere}
- td::before{content:attr(data-label);color:#5c4a12;font-weight:bold}
+ td::before{content:attr(data-label);color:#eec98d;font-weight:bold}
  td:empty{display:none}
- td.acts{display:flex;gap:10px;padding-top:12px;margin-top:10px;border-top:1px solid #eee}
+ td.acts{display:flex;gap:10px;padding-top:12px;margin-top:10px;border-top:1px solid #35505f}
  td.acts::before{content:none}
  .tot{flex-direction:column;gap:6px;font-size:17px}
 }
@@ -78,6 +78,7 @@ th{background:#eee}
 <main>
 
 <section id="homeScreen" class="screen">
+ <img class="logo" src="logo.jpg" alt="ورشة الأمير جولد">
  <div class="card today">
   <h2>النهاردة</h2>
   <div class="todayGrid">
@@ -94,7 +95,7 @@ th{background:#eee}
 <section id="logScreen" class="screen hidden">
  <div class="card" id="formCard">
   <h3 id="formTitle">إضافة شغل جديد</h3>
-  <p style="margin:0 0 12px;color:#555;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
+  <p style="margin:0 0 12px;color:#b9c9d3;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
   <div class="grid">
    <div class="full"><label>اسم العميل</label><input id="name"></div>
    <div class="full"><label>الوصف</label><input id="desc"></div>
