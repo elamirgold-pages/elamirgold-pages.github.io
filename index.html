@@ -4,83 +4,122 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#8a6d1d">
+<meta name="theme-color" content="#6f5714">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سجل الشغل">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>سجل الشغل</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:Tahoma,Arial,sans-serif;background:#f4f1ea;margin:0;color:#222}
-header{background:#8a6d1d;color:#fff;padding:14px 20px;font-size:22px}
-
+body{font-family:Tahoma,Arial,sans-serif;background:#f4f1ea;margin:0;color:#1b1b1b;font-size:18px}
+header{background:#6f5714;color:#fff;padding:14px 20px;font-size:24px;font-weight:bold;display:flex;align-items:center;gap:12px;min-height:64px}
+header .title{flex:1}
+header button.back{background:#fff;color:#6f5714;font-size:17px;font-weight:bold;padding:8px 16px;min-height:44px;border-radius:10px}
 main{max-width:1000px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 4px #0002}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-label{display:block;font-size:14px;margin-bottom:4px}
-input,select{width:100%;padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;font-family:inherit}
-button{padding:10px 18px;font-size:16px;border:0;border-radius:6px;background:#8a6d1d;color:#fff;cursor:pointer;font-family:inherit}
-button.sec{background:#666}button.del{background:#b3261e;padding:5px 10px;font-size:14px}button.ed{background:#2f6f3e;padding:5px 10px;font-size:14px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:8px;border-bottom:1px solid #ddd;text-align:right}
+.hidden{display:none!important}
+.card{background:#fff;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 1px 4px #0002}
+h3{margin:0 0 10px;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:16px;font-weight:bold;margin-bottom:6px;color:#3a3a3a}
+input,select{width:100%;padding:12px;font-size:18px;border:2px solid #b9b2a0;border-radius:10px;font-family:inherit;background:#fff;color:#111}
+input:focus,select:focus{outline:3px solid #c9a227;border-color:#6f5714}
+button{padding:12px 20px;font-size:18px;font-weight:bold;border:0;border-radius:10px;background:#6f5714;color:#fff;cursor:pointer;font-family:inherit;min-height:48px}
+button.sec{background:#4a4a4a}button.del{background:#a3231b;padding:8px 14px;font-size:16px}button.ed{background:#1f5c30;padding:8px 14px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+/* home */
+.big{display:block;width:100%;min-height:86px;font-size:26px;font-weight:bold;border-radius:16px;margin:0 0 16px;background:#6f5714;color:#fff;box-shadow:0 3px 8px #0002;line-height:1.3}
+.big.alt{background:#2f4a2a}
+.big:active{transform:translateY(1px)}
+.today h2{margin:0 0 14px;font-size:24px;color:#3a2f0c}
+.todayGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.todayGrid>div{background:#f7f4ec;border:1px solid #e2dbc9;border-radius:12px;padding:12px}
+.todayGrid .num{display:block;font-size:30px;font-weight:bold;color:#3a2f0c;line-height:1.2}
+.todayGrid .lbl{display:block;font-size:15px;color:#555;margin-top:4px}
+.todayGrid .wide{grid-column:1 / -1}
+/* log */
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:right}
 th{background:#eee}
-.tot{font-weight:bold;font-size:17px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.tot{font-weight:bold;font-size:18px;display:flex;flex-wrap:wrap;gap:8px 20px}
 .tot span{white-space:nowrap}
 @media(max-width:700px){
  thead{display:none}
  table,tbody,tr,td{display:block;width:100%}
- tr{border:1px solid #e0dbcd;border-radius:8px;margin-bottom:10px;padding:8px 12px;background:#fdfcf8}
- td{border:0;padding:3px 0;font-size:14px;display:grid;grid-template-columns:6em 1fr;gap:8px;overflow-wrap:anywhere}
- td::before{content:attr(data-label);color:#7a6a3a;font-weight:bold}
+ tr{border:1px solid #e0dbcd;border-radius:12px;margin-bottom:12px;padding:10px 14px;background:#fdfcf8}
+ td{border:0;padding:5px 0;font-size:17px;display:grid;grid-template-columns:6.5em 1fr;gap:10px;overflow-wrap:anywhere}
+ td::before{content:attr(data-label);color:#5c4a12;font-weight:bold}
  td:empty{display:none}
- td.acts{display:flex;gap:8px;padding-top:10px;margin-top:8px;border-top:1px solid #eee}
+ td.acts{display:flex;gap:10px;padding-top:12px;margin-top:10px;border-top:1px solid #eee}
  td.acts::before{content:none}
- .tot{flex-direction:column;gap:5px;font-size:16px}
+ .tot{flex-direction:column;gap:6px;font-size:17px}
 }
 @media(max-width:600px){
- header{font-size:19px;padding:12px 16px}
+ header{font-size:21px;padding:12px 14px}
  main{padding:10px}
- .card{padding:12px;margin-bottom:12px}
- h3{margin:0 0 8px;font-size:18px}
- .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .card{padding:14px;margin-bottom:12px}
+ h3{font-size:20px}
+ .grid{grid-template-columns:1fr 1fr;gap:12px}
  .grid .full{grid-column:1 / -1}
- label{font-size:13px;margin-bottom:3px}
- input,select{padding:8px;font-size:16px}
+ label{font-size:15px;margin-bottom:4px}
+ input,select{padding:12px;font-size:18px}
  #q{max-width:100%!important}
- .row{gap:8px;margin-top:10px}
+ .row{gap:10px;margin-top:12px}
  .row button{flex:1 1 45%}
+ .big{min-height:92px;font-size:27px}
+ .todayGrid .num{font-size:28px}
 }
 </style>
 </head>
 <body>
-<header>سجل الشغل</header>
+<header>
+ <button class="back hidden" id="backBtn" onclick="go('home')">رجوع</button>
+ <span class="title">سجل الشغل</span>
+</header>
 <main>
-<div class="card">
- <h3 id="formTitle">إضافة شغل جديد</h3>
- <p style="margin:0 0 10px;color:#666;font-size:13px">التاريخ والوقت بيتسجلوا تلقائي.</p>
- <div class="grid">
-  <div class="full"><label>اسم العميل</label><input id="name"></div>
-  <div class="full"><label>الوصف</label><input id="desc"></div>
-  <div><label>الوزن (جرام)</label><input id="weight" type="number" step="0.01" min="0" inputmode="decimal"></div>
-  <div><label>العيار</label><select id="karat"><option value="21">عيار 21</option><option value="18">عيار 18</option></select></div>
-  <div class="full"><label>المبلغ</label><input id="amount" type="number" step="0.01" min="0" inputmode="decimal"></div>
+
+<section id="homeScreen" class="screen">
+ <div class="card today">
+  <h2>النهاردة</h2>
+  <div class="todayGrid">
+   <div><span class="num" id="tCount">0</span><span class="lbl">عدد البيانات</span></div>
+   <div><span class="num" id="tAmt">0.00</span><span class="lbl">إجمالي المبلغ</span></div>
+   <div><span class="num" id="t21">0.00</span><span class="lbl">وزن عيار 21 (جم)</span></div>
+   <div><span class="num" id="t18">0.00</span><span class="lbl">وزن عيار 18 (جم)</span></div>
+  </div>
  </div>
- <div class="row"><button onclick="save()" id="saveBtn">حفظ</button><button class="sec" onclick="resetForm()">مسح الخانات</button></div>
-</div>
-<div class="card">
- <div class="row" style="margin-top:0">
-  <input id="q" placeholder="بحث باسم العميل أو الوصف" oninput="render()" style="max-width:300px">
-  <button class="sec" onclick="exportCsv()">تصدير إلى إكسيل</button>
-  <button class="sec" onclick="backup()">حفظ نسخة احتياطية</button>
-  <button class="sec" onclick="document.getElementById('rf').click()">استرجاع نسخة احتياطية</button>
-  <input id="rf" type="file" accept=".json" style="display:none" onchange="restore(event)">
+ <button class="big" onclick="openLog('form')">إضافة شغل جديد</button>
+ <button class="big alt" onclick="openLog('list')">كل البيانات</button>
+</section>
+
+<section id="logScreen" class="screen hidden">
+ <div class="card" id="formCard">
+  <h3 id="formTitle">إضافة شغل جديد</h3>
+  <p style="margin:0 0 12px;color:#555;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
+  <div class="grid">
+   <div class="full"><label>اسم العميل</label><input id="name"></div>
+   <div class="full"><label>الوصف</label><input id="desc"></div>
+   <div><label>الوزن (جرام)</label><input id="weight" type="number" step="0.01" min="0" inputmode="decimal"></div>
+   <div><label>العيار</label><select id="karat"><option value="21">عيار 21</option><option value="18">عيار 18</option></select></div>
+   <div class="full"><label>المبلغ</label><input id="amount" type="number" step="0.01" min="0" inputmode="decimal"></div>
+  </div>
+  <div class="row"><button onclick="save()" id="saveBtn">حفظ</button><button class="sec" onclick="resetForm()">مسح الخانات</button></div>
  </div>
- <div style="overflow-x:auto;margin-top:12px">
- <table><thead><tr><th>#</th><th>التاريخ</th><th>اسم العميل</th><th>الوصف</th><th>الوزن</th><th>العيار</th><th>المبلغ</th><th></th></tr></thead>
- <tbody id="tb"></tbody></table></div>
- <p class="tot" id="totals"></p>
-</div>
+ <div class="card" id="listCard">
+  <div class="row" style="margin-top:0">
+   <input id="q" placeholder="بحث باسم العميل أو الوصف" oninput="render()" style="max-width:320px">
+   <button class="sec" onclick="exportCsv()">تصدير إلى إكسيل</button>
+   <button class="sec" onclick="backup()">حفظ نسخة احتياطية</button>
+   <button class="sec" onclick="document.getElementById('rf').click()">استرجاع نسخة احتياطية</button>
+   <input id="rf" type="file" accept=".json" style="display:none" onchange="restore(event)">
+  </div>
+  <div style="overflow-x:auto;margin-top:14px">
+  <table><thead><tr><th>#</th><th>التاريخ</th><th>اسم العميل</th><th>الوصف</th><th>الوزن</th><th>العيار</th><th>المبلغ</th><th></th></tr></thead>
+  <tbody id="tb"></tbody></table></div>
+  <p class="tot" id="totals"></p>
+ </div>
+ <button class="big alt" onclick="go('home')">رجوع للرئيسية</button>
+</section>
+
 </main>
 <script>
 const KEY='sigil_elshoghl';
@@ -92,6 +131,16 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const stamp=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function go(name){if(name==='home'){location.hash='';route()}else{location.hash='log';route()}}
+function openLog(where){go('log');setTimeout(()=>{if(where==='list'){const el=$('listCard');if(el)el.scrollIntoView({block:'start'})}else{const n=$('name');if(n){window.scrollTo(0,0);n.focus()}}},120)}
+function route(){
+ const onLog=location.hash.replace('#','')==='log';
+ $('homeScreen').classList.toggle('hidden',onLog);
+ $('logScreen').classList.toggle('hidden',!onLog);
+ $('backBtn').classList.toggle('hidden',!onLog);
+ if(!onLog){renderToday();window.scrollTo(0,0)}
+}
+window.addEventListener('hashchange',route);
 function resetForm(){['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
 function save(){
  const name=$('name').value.trim();
@@ -116,6 +165,17 @@ function render(){
  const w=k=>all.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
  const m=all.reduce((s,r)=>s+r.amount,0);
  $('totals').innerHTML=`<span>عدد البيانات: ${all.length}</span><span>وزن عيار 21: ${w('21')} جم</span><span>وزن عيار 18: ${w('18')} جم</span><span>إجمالي المبلغ: ${m.toFixed(2)}</span>`;
+ renderToday();
+}
+function renderToday(){
+ const t=today();
+ const rows=data.filter(r=>String(r.date).indexOf(t)===0);
+ const w=k=>rows.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
+ const m=rows.reduce((s,r)=>s+r.amount,0);
+ $('tCount').textContent=rows.length;
+ $('t21').textContent=w('21');
+ $('t18').textContent=w('18');
+ $('tAmt').textContent=m.toFixed(2);
 }
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
 function exportCsv(){
@@ -128,7 +188,7 @@ function restore(e){
  const f=e.target.files[0];if(!f)return;
  const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d))throw 0;if(confirm('هيتم استبدال البيانات الحالية. تكمل؟')){data=d;persist();render()}}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
 }
-render();
+render();route();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
