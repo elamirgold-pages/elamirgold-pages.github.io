@@ -77,6 +77,9 @@ th{background:#2f4a59;color:#f6efdf}
  .today h2{font-size:21px;margin-bottom:10px}
  header{min-height:56px}
 }
+.cam{display:block;width:100%;margin-top:10px;padding:14px;border-radius:14px;background:#16242e;color:#f3c98a;border:2px solid #3b5666;font-size:19px;font-weight:700;cursor:pointer}
+.ocrstatus{margin-top:10px;padding:12px;border-radius:12px;background:#16242e;color:#eec98d;font-size:16px;text-align:center}
+.ocrnote{margin:0 0 12px;padding:12px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:16px;font-weight:700}
 </style>
 </head>
 <body>
@@ -100,12 +103,16 @@ th{background:#2f4a59;color:#f6efdf}
  <button class="big" onclick="openLog('form')">سجل الشغل</button>
  <button class="big alt" onclick="openLog('list')">كل البيانات</button>
  <button class="big alt" onclick="go('customers')">العملاء</button>
+ <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة أو فاتورة</button>
+ <input id="pf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrPhoto(event)">
+ <div id="ocrStatus" class="ocrstatus hidden"></div>
 </section>
 
 <section id="logScreen" class="screen hidden">
  <div class="card" id="formCard">
   <h3 id="formTitle">إضافة شغل جديد</h3>
   <p style="margin:0 0 12px;color:#b9c9d3;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
+  <p id="ocrNote" class="ocrnote hidden">البيانات دي اتقرت من الصورة. راجعها وعدّل أي حاجة غلط قبل ما تدوس حفظ.</p>
   <div class="grid">
    <div class="full"><label>اسم العميل</label><input id="name"></div>
    <div class="full"><label>الوصف</label><input id="desc"></div>
@@ -181,7 +188,7 @@ function route(){
  if(onCust){renderCust();window.scrollTo(0,0)}
 }
 window.addEventListener('hashchange',route);
-function resetForm(){['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
+function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
 function save(){
  const name=$('name').value.trim();
  if(!name){alert('اكتب اسم العميل');return}
@@ -311,6 +318,58 @@ function restore(e){
 }
 render();route();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+let tw=null;
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function setOcr(txt,show){const el=$('ocrStatus');if(!el)return;el.textContent=txt;el.classList.toggle('hidden',!show)}
+async function getWorker(){
+ if(tw)return tw;
+ if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+ tw=await Tesseract.createWorker('ara');
+ return tw;
+}
+function parsePaper(t){
+ const out={};
+ const num=s=>{const m=String(s).match(/\d+(?:[.,]\d+)?/);return m?m[0].replace(',','.'):''};
+ const rules=[['name',/(?:اسم\s*العميل|الاسم|اسم|العميل)/],['desc',/(?:الوصف|وصف|الصنف|صنف)/],['weight',/(?:الوزن|وزن)/],['karat',/(?:العيار|عيار)/],['amount',/(?:المبلغ|مبلغ|السعر|سعر|الإجمالي|الاجمالي)/]];
+ for(const raw of String(t).split(/\n+/)){
+  const line=raw.replace(/\s+/g,' ').trim(); if(!line)continue;
+  for(const r of rules){
+   const k=r[0],re=r[1];
+   if(out[k])continue;
+   if(re.test(line)){
+    const val=line.replace(re,'').replace(/^[\s:：\-–.|،]+/,'').trim();
+    if(k==='weight'||k==='amount'){const n=num(val);if(n)out[k]=n}
+    else if(k==='karat'){const n=num(val);if(n==='18'||n==='21')out[k]=n}
+    else if(val.length>1){out[k]=val}
+    if(out[k])break;
+   }
+  }
+ }
+ return out;
+}
+async function ocrPhoto(e){
+ const f=e.target.files&&e.target.files[0]; e.target.value='';
+ if(!f)return;
+ setOcr('جاري قراءة الصورة... استنى شوية',true);
+ try{
+  const w=await getWorker();
+  const r=await w.recognize(f);
+  const p=parsePaper((r.data&&r.data.text)||'');
+  if(!['name','desc','weight','karat','amount'].some(k=>p[k])){setOcr('مقدرتش أقرأ بيانات واضحة. جرّب صورة أقرب وأوضح، أو اكتبها بإيدك.',true);return}
+  if(p.name)$('name').value=p.name;
+  if(p.desc)$('desc').value=p.desc;
+  if(p.weight)$('weight').value=p.weight;
+  if(p.amount)$('amount').value=p.amount;
+  if(p.karat)$('karat').value=p.karat;
+  setOcr('',false);
+  $('ocrNote').classList.remove('hidden');
+  go('log'); window.scrollTo(0,0);
+ }catch(err){setOcr('حصلت مشكلة في القراءة. جرّب تاني أو اكتب البيانات بإيدك.',true)}
+}
+window.__ocrTest=async function(url){const b=await fetch(url).then(r=>r.blob());const w=await getWorker();const r=await w.recognize(b);return {text:r.data.text,parsed:parsePaper(r.data.text||'')}};
+
+if(location.search.indexOf('ocrtest')>-1){window.addEventListener('load',async()=>{try{const r=await window.__ocrTest('ocrtest.png');const pre=document.createElement('pre');pre.id='ocrout';pre.textContent=JSON.stringify(r);document.body.appendChild(pre)}catch(e){const pre=document.createElement('pre');pre.id='ocrout';pre.textContent='ERR '+e.message;document.body.appendChild(pre)}})()}
 </script>
 </body>
 </html>
