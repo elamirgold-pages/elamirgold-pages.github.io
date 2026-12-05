@@ -42,6 +42,11 @@ th,td{padding:10px;border-bottom:1px solid #3a586a;text-align:right}
 th{background:#2f4a59;color:#f6efdf}
 .tot{font-weight:bold;font-size:18px;display:flex;flex-wrap:wrap;gap:8px 20px;color:#f2e8d5}
 .tot span{white-space:nowrap}
+.cust{border:1px solid #3a586a;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#1e2f39}
+.cust .cname{font-size:20px;font-weight:bold;color:#f6efdf}
+.cust .cphone{display:inline-block;font-size:22px;font-weight:bold;color:#f4c98a;text-decoration:none;margin-top:6px;padding:6px 0;direction:ltr}
+.cust .cacts{margin-top:8px;display:flex;gap:8px}
+#custList .cust:last-child{margin-bottom:0}
 @media(max-width:700px){
  thead{display:none}
  table,tbody,tr,td{display:block;width:100%}
@@ -94,6 +99,7 @@ th{background:#2f4a59;color:#f6efdf}
  </div>
  <button class="big" onclick="openLog('form')">سجل الشغل</button>
  <button class="big alt" onclick="openLog('list')">كل البيانات</button>
+ <button class="big alt" onclick="go('customers')">العملاء</button>
 </section>
 
 <section id="logScreen" class="screen hidden">
@@ -125,6 +131,32 @@ th{background:#2f4a59;color:#f6efdf}
  <button class="big alt" onclick="go('home')">رجوع للرئيسية</button>
 </section>
 
+
+<section id="custScreen" class="screen hidden">
+ <div class="card">
+  <h3>العملاء</h3>
+  <div class="row" style="margin-top:0">
+   <input id="cq" placeholder="ابحث باسم العميل أو الرقم" oninput="renderCust()" style="max-width:320px">
+  </div>
+  <div class="row">
+   <button class="sec" onclick="document.getElementById('vf').click()">استيراد جهات الاتصال (.vcf)</button>
+   <button class="sec" onclick="document.getElementById('cf').click()">استيراد من إكسيل (.csv)</button>
+   <input id="vf" type="file" accept=".vcf,text/vcard,text/x-vcard" style="display:none" onchange="importVcf(event)">
+   <input id="cf" type="file" accept=".csv,text/csv" style="display:none" onchange="importCsv(event)">
+  </div>
+  <p style="margin:10px 0 0;color:#b9c9d3;font-size:15px">من إكسيل: اختار "حفظ باسم" واختار CSV، وبعدين ارفع الملف هنا.</p>
+  <div class="grid" style="margin-top:14px">
+   <div class="full"><label>اسم العميل</label><input id="cname"></div>
+   <div class="full"><label>رقم التليفون</label><input id="cphone" type="tel" inputmode="tel"></div>
+  </div>
+  <div class="row"><button onclick="saveCust()" id="custSaveBtn">حفظ العميل</button><button class="sec" onclick="resetCust()">مسح الخانات</button></div>
+ </div>
+ <div class="card">
+  <div id="custList"></div>
+  <p class="tot" id="custCount"></p>
+ </div>
+ <button class="big alt" onclick="go('home')">رجوع للرئيسية</button>
+</section>
 </main>
 <script>
 const KEY='sigil_elshoghl';
@@ -136,14 +168,17 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const stamp=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function go(name){if(name==='home'){location.hash='';route()}else{location.hash='log';route()}}
+function go(name){location.hash=(name==='home')?'':(name==='customers'?'customers':'log');route()}
 function openLog(where){go('log');setTimeout(()=>{if(where==='list'){const el=$('listCard');if(el)el.scrollIntoView({block:'start'})}else{const n=$('name');if(n){window.scrollTo(0,0);n.focus()}}},120)}
 function route(){
- const onLog=location.hash.replace('#','')==='log';
- $('homeScreen').classList.toggle('hidden',onLog);
+ const h=location.hash.replace('#','');
+ const onLog=h==='log', onCust=h==='customers';
+ $('homeScreen').classList.toggle('hidden',onLog||onCust);
  $('logScreen').classList.toggle('hidden',!onLog);
- $('backBtn').classList.toggle('hidden',!onLog);
- if(!onLog){renderToday();window.scrollTo(0,0)}
+ $('custScreen').classList.toggle('hidden',!onCust);
+ $('backBtn').classList.toggle('hidden',!(onLog||onCust));
+ if(!onLog&&!onCust){renderToday();window.scrollTo(0,0)}
+ if(onCust){renderCust();window.scrollTo(0,0)}
 }
 window.addEventListener('hashchange',route);
 function resetForm(){['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
@@ -182,16 +217,97 @@ function renderToday(){
  $('t18').textContent=w('18');
  $('tAmt').textContent=m.toFixed(2);
 }
+const CKEY='sigil_customers';
+let customers=JSON.parse(localStorage.getItem(CKEY)||'[]');
+let editCustId=null;
+function persistCust(){localStorage.setItem(CKEY,JSON.stringify(customers))}
+function normPhone(p){return String(p||'').replace(/[^\d+]/g,'')}
+function renderCust(){
+ const q=$('cq').value.trim();
+ const rows=customers.filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(c.name)}</div><a class="cphone" href="tel:${esc(normPhone(c.phone))}">${esc(c.phone)}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
+ $('custCount').textContent='عدد العملاء: '+customers.length;
+}
+function resetCust(){['cname','cphone'].forEach(i=>$(i).value='');editCustId=null;$('custSaveBtn').textContent='حفظ العميل'}
+function saveCust(){
+ const name=$('cname').value.trim(), phone=$('cphone').value.trim();
+ if(!name){alert('اكتب اسم العميل');return}
+ if(!normPhone(phone)){alert('اكتب رقم التليفون');return}
+ if(editCustId){customers=customers.map(c=>c.id===editCustId?{id:editCustId,name,phone}:c)}
+ else{customers.push({id:Date.now(),name,phone})}
+ persistCust();resetCust();renderCust();
+}
+function editCust(id){const c=customers.find(x=>x.id===id);if(!c)return;editCustId=id;$('cname').value=c.name;$('cphone').value=c.phone;$('custSaveBtn').textContent='حفظ التعديل';window.scrollTo(0,0)}
+function delCust(id){if(confirm('تحذف العميل ده؟')){customers=customers.filter(c=>c.id!==id);persistCust();renderCust()}}
+function addMany(list){
+ let added=0,dup=0;
+ for(const it of list){
+  const name=String(it.name||'').trim(), phone=String(it.phone||'').trim();
+  if(!name&&!phone)continue;
+  const key=normPhone(phone);
+  if(key&&customers.some(c=>normPhone(c.phone)===key)){dup++;continue}
+  if(!key&&customers.some(c=>String(c.name).trim()===name)){dup++;continue}
+  customers.push({id:Date.now()+Math.floor(Math.random()*100000),name:name||phone,phone});
+  added++;
+ }
+ persistCust();renderCust();
+ return {added,dup};
+}
+function parseVcf(text){
+ const out=[];
+ const chunks=String(text).split(/END:VCARD/i);
+ for(const ch of chunks){
+  const fn=ch.match(/^FN[^:\r\n]*:(.*)$/im);
+  const nm=ch.match(/^N[^:\r\n]*:(.*)$/im);
+  let name=fn?fn[1].trim():'';
+  if(!name&&nm){const p=nm[1].split(';');name=[p[1],p[0]].filter(x=>x&&x.trim()).join(' ').trim()}
+  const tels=[...ch.matchAll(/^TEL[^:\r\n]*:(.*)$/gim)].map(m=>m[1].trim()).filter(Boolean);
+  const unesc=x=>x.replace(/\\n/gi,' ').replace(/\\,/g,',').replace(/\\;/g,';').trim();
+  name=unesc(name);
+  if(name||tels.length){out.push({name:name||tels[0]||'',phone:tels[0]||''})}
+ }
+ return out;
+}
+function parseCsv(text){
+ const rows=String(text).replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());
+ if(!rows.length)return [];
+ const sep=(rows[0].match(/;/g)||[]).length>(rows[0].match(/,/g)||[]).length?';':',';
+ const cells=line=>{
+  const out=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){const c=line[i];
+   if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}
+   else if(c===sep&&!q){out.push(cur);cur=''}else cur+=c}
+  out.push(cur);return out.map(x=>x.trim());
+ };
+ const head=cells(rows[0]).map(h=>h.toLowerCase());
+ const nameKeys=['name','الاسم','اسم','اسم العميل','customer','client','العميل'];
+ const phoneKeys=['phone','mobile','tel','telephone','رقم','الهاتف','التليفون','الموبايل','جوال','رقم الهاتف','رقم التليفون'];
+ let ni=head.findIndex(h=>nameKeys.some(k=>h.includes(k)));
+ let pi=head.findIndex(h=>phoneKeys.some(k=>h.includes(k)));
+ const start=(ni>=0||pi>=0)?1:0;
+ if(ni<0)ni=0;
+ if(pi<0)pi=(ni===0?1:0);
+ const out=[];
+ for(let i=start;i<rows.length;i++){const r=cells(rows[i]);
+  if(!r.length)continue;
+  out.push({name:r[ni]||'',phone:r[pi]||''});
+ }
+ return out;
+}
+function importVcf(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseVcf(rd.result);const r=addMany(list);alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
+function importCsv(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseCsv(rd.result);const r=addMany(list);alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
 function exportCsv(){
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const lines=['التاريخ,اسم العميل,الوصف,الوزن,العيار,المبلغ'].concat(filtered().map(r=>[r.date,q(r.name),q(r.desc),r.weight,r.karat,r.amount].join(',')));
  dl('سجل-الشغل.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
-function backup(){dl('نسخة-احتياطية-'+today()+'.json',JSON.stringify(data),'application/json')}
+function backup(){dl('نسخة-احتياطية-'+today()+'.json',JSON.stringify({v:2,log:data,customers}),'application/json')}
 function restore(e){
  const f=e.target.files[0];if(!f)return;
- const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d))throw 0;if(confirm('هيتم استبدال البيانات الحالية. تكمل؟')){data=d;persist();render()}}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
+ const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d))throw 0;if(Array.isArray(d)){if(confirm('هيتم استبدال البيانات الحالية. تكمل؟')){data=d;persist();render()}}
+ else if(d&&Array.isArray(d.log)){if(confirm('هيتم استبدال البيانات والعملاء الحاليين. تكمل؟')){data=d.log;customers=Array.isArray(d.customers)?d.customers:[];persist();persistCust();render();renderCust()}}
+ else throw 0;}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
 }
 render();route();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
