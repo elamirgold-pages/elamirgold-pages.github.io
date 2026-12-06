@@ -141,6 +141,23 @@ h3{overflow-wrap:anywhere}
  #homeScreen>.row{display:flex;gap:18px}
  #homeScreen>#hs{max-width:560px}
 }
+
+/* v25: one even gap between cards on every screen */
+.screen{display:flex;flex-direction:column;gap:11px}
+.screen>*{margin-top:0!important;margin-bottom:0!important}
+.row{gap:11px}
+#hres,#ordersList,#notifList{display:flex;flex-direction:column;gap:11px}
+#hres .card,#ordersList .card,#notifList .card{margin:0!important}
+#hres h3{margin:0}
+#hres p{margin:0!important}
+@media(min-width:1000px){
+ .screen{display:flex;flex-direction:column;gap:11px}
+ #logScreen:not(.hidden){display:grid;grid-template-columns:400px 1fr;gap:11px;align-items:start}
+ #logScreen>.big{grid-column:1/-1}
+ #formCard,#listCard{margin:0!important}
+ #homeScreen{display:flex;flex-direction:column}
+ #homeScreen>.row{display:flex;gap:11px}
+}
 </style>
 </head>
 <body>
@@ -615,7 +632,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=24;
+const APP_VERSION=25;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
