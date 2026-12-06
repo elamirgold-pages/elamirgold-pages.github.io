@@ -420,7 +420,7 @@ async function syncNow(quiet) {
         if (local) { data = data.filter(x => String(x.id) !== String(r.id)); changed = true; }
         continue;
       }
-      const rec = { id: r.id, name: r.name, desc: r.descr, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
+      const rec = { id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
       if (!local) { data.push(rec); changed = true; }
       else if ((r.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
     }
