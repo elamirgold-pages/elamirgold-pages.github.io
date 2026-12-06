@@ -171,6 +171,7 @@ h3{overflow-wrap:anywhere}
  <div class="brand"><img src="logo.jpg" alt="ELAMIR GOLD"></div>
 </header>
 <main>
+<div id="errBox" class="hidden" style="margin:0 0 12px;padding:12px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:13px;font-weight:700;line-height:1.6;overflow-wrap:anywhere"><div id="errLine"></div><button onclick="go('home')" style="margin-top:10px;background:#eec98d;color:#1a2833;font-size:16px;padding:8px 14px">رجوع للرئيسية</button></div>
 <div id="bootErr" class="hidden" style="margin:16px;padding:16px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:17px;font-weight:700;line-height:1.5">حصلت مشكلة في فتح التطبيق.<br><button onclick="location.reload()" style="margin-top:12px;background:#eec98d;color:#1a2833">إعادة التحميل</button></div>
 
 <section id="homeScreen" class="screen">
@@ -327,21 +328,37 @@ function repairText(){
 
 function go(name){location.hash=(name==='home')?'':name;route()}
 function openLog(where){go('log');setTimeout(()=>{if(where==='list'){const el=$('listCard');if(el)el.scrollIntoView({block:'start'})}else{const n=$('name');if(n){window.scrollTo(0,0);n.focus()}}},120)}
+function screenId(n){return ({home:'homeScreen',log:'logScreen',customers:'custScreen',order:'orderScreen',notif:'notifScreen',set:'setScreen'})[n]||'homeScreen'}
+function anyScreenVisible(){var sc=document.querySelectorAll('.screen');for(var i=0;i<sc.length;i++){if(!sc[i].classList.contains('hidden'))return true}return false}
+function showErr(where,e){
+ try{
+  var msg='';
+  if(e){msg=String(e.message||e);var st=String(e.stack||'').split('\n');if(st[1])msg+=' | '+st[1].trim()}
+  if(!anyScreenVisible()){var hs=document.getElementById('homeScreen');if(hs)hs.classList.remove('hidden')}
+  var b=document.getElementById('errBox'),l=document.getElementById('errLine');
+  if(l)l.textContent='خطأ في '+where+': '+msg;
+  if(b)b.classList.remove('hidden');
+ }catch(x){}
+}
 function route(){
  try{
- var h=location.hash.replace('#','');
- var names=['home','log','customers','order','notif','set'];
- var cur=names.indexOf(h)<0?'home':h;
- for(var i=0;i<names.length;i++){var el=$(names[i]+'Screen');if(el)el.classList.toggle('hidden',names[i]!==cur);var nb=$('nav_'+names[i]);if(nb)nb.classList.toggle('on',names[i]===cur)}
- if(cur==='home'){try{renderHome()}catch(e){}}
- if(cur==='customers'){try{renderCust()}catch(e){}}
- if(cur==='order'){try{renderOrders()}catch(e){}}
- if(cur==='notif'){try{renderNotifs()}catch(e){}}
- if(cur==='set'){try{renderSettings()}catch(e){}}
- window.scrollTo(0,0);
- }catch(e){
-  try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hs=$('homeScreen');if(hs)hs.classList.remove('hidden')}catch(x){}
- }
+  var h=location.hash.replace('#','');
+  var names=['home','log','customers','order','notif','set'];
+  var cur=names.indexOf(h)<0?'home':h;
+  var shown=0;
+  for(var i=0;i<names.length;i++){
+   var el=$(screenId(names[i]));
+   if(el){var hide=names[i]!==cur;el.classList.toggle('hidden',hide);if(!hide)shown++}
+   var nb=$('nav_'+names[i]);if(nb)nb.classList.toggle('on',names[i]===cur);
+  }
+  if(!shown){var hs=$('homeScreen');if(hs)hs.classList.remove('hidden');showErr('route','الشاشة المطلوبة مش موجودة: '+cur)}
+  if(cur==='home'){try{renderHome()}catch(e){showErr('renderHome',e)}}
+  if(cur==='customers'){try{renderCust()}catch(e){custFail(e)}}
+  if(cur==='order'){try{renderOrders()}catch(e){showErr('renderOrders',e)}}
+  if(cur==='notif'){try{renderNotifs()}catch(e){showErr('renderNotifs',e)}}
+  if(cur==='set'){try{renderSettings()}catch(e){showErr('renderSettings',e)}}
+  window.scrollTo(0,0);
+ }catch(e){showErr('route',e)}
 }
 window.addEventListener('hashchange',route);
 function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;window.__orderId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
@@ -538,15 +555,24 @@ async function checkVersionNow(){
 }
 
 function normPhone(p){return String(p||'').replace(/[^\d+]/g,'')}
+function custFail(e){
+ try{
+  var cs=document.getElementById('custScreen');if(cs)cs.classList.remove('hidden');
+  var cl=document.getElementById('custList');
+  var msg=(e&&(e.message||e))||'';
+  if(cl)cl.innerHTML='<p style="color:#ffd894;margin:0 0 10px;font-size:17px">حصلت مشكلة في عرض العملاء. بياناتك زي ما هي، مفيش حاجة اتحذفت.</p><p style="color:#ffd894;margin:0;font-size:12px;direction:ltr;text-align:left;overflow-wrap:anywhere">'+esc(String(msg))+'</p>';
+  var cc=document.getElementById('custCount');if(cc)cc.textContent='';
+  showErr('renderCust',e);
+ }catch(x){}
+}
 function renderCust(){
  try{
+ if(!Array.isArray(customers))customers=[];
  const q=$('cq').value.trim();
  const rows=customers.filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
  $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(dec(c.name))}</div><a class="cphone" href="tel:${esc(normPhone(dec(c.phone)))}">${esc(dec(c.phone))}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
  $('custCount').textContent='عدد العملاء: '+customers.length;
- }catch(e){
-  try{var cl=$('custList');if(cl)cl.innerHTML='<p style="color:#ffd894;margin:0;font-size:16px">حصلت مشكلة في عرض العملاء. اضغط رجوع وجرّب تاني، ولو فضلت المشكلة قول لنا.</p>';var cc=$('custCount');if(cc)cc.textContent=''}catch(x){}
- }
+ }catch(e){custFail(e)}
 }
 function resetCust(){['cname','cphone'].forEach(i=>$(i).value='');editCustId=null;$('custSaveBtn').textContent='حفظ العميل'}
 function saveCust(){
@@ -632,7 +658,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=25;
+const APP_VERSION=26;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
@@ -675,7 +701,9 @@ if('serviceWorker' in navigator){
  var __hadSW=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(__hadSW&&!window.__swReload){window.__swReload=1;location.reload()}});
 }
-window.addEventListener('error',function(){try{
+window.addEventListener('unhandledrejection',function(ev){showErr('promise',ev&&ev.reason)});
+window.addEventListener('error',function(ev){try{showErr('script',ev&&ev.error||ev&&ev.message)}catch(x){}
+try{
  var anyShown=false,sc=document.querySelectorAll('.screen');
  for(var i=0;i<sc.length;i++){if(!sc[i].classList.contains('hidden'))anyShown=true}
  var txt=(document.body.innerText||'').trim();
