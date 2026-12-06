@@ -374,7 +374,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=17;
+const APP_VERSION=18;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
