@@ -434,7 +434,7 @@ async function syncNow(quiet) {
       if (!local) { customers.push(rec); changed = true; }
       else if ((c.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
     }
-    localStorage.setItem(SINCE_KEY, String(pulled.now || Date.now()));
+    localStorage.setItem(SINCE_KEY, String(Math.max(0, (pulled.now || Date.now()) - 300000)));
     if (changed) { persist(); persistCust(); render(); renderCust(); renderToday(); }
     return { ok: true, changed };
   } catch (e) {
