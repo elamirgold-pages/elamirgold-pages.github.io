@@ -91,6 +91,7 @@ th{background:#2f4a59;color:#f6efdf}
  <span class="title">ورشة الأمير جولد</span>
 </header>
 <main>
+<div id="bootErr" class="hidden" style="margin:16px;padding:16px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:17px;font-weight:700;line-height:1.5">حصلت مشكلة في فتح التطبيق.<br><button onclick="location.reload()" style="margin-top:12px;background:#eec98d;color:#1a2833">إعادة التحميل</button></div>
 
 <section id="homeScreen" class="screen">
  <img class="logo" src="logo.jpg" alt="ورشة الأمير جولد">
@@ -173,7 +174,8 @@ th{background:#2f4a59;color:#f6efdf}
 </main>
 <script>
 const KEY='sigil_elshoghl';
-let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+function safeParse(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+let data=safeParse(KEY);
 let editId=null;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -184,6 +186,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function go(name){location.hash=(name==='home')?'':(name==='customers'?'customers':'log');route()}
 function openLog(where){go('log');setTimeout(()=>{if(where==='list'){const el=$('listCard');if(el)el.scrollIntoView({block:'start'})}else{const n=$('name');if(n){window.scrollTo(0,0);n.focus()}}},120)}
 function route(){
+ try{
  const h=location.hash.replace('#','');
  const onLog=h==='log', onCust=h==='customers';
  $('homeScreen').classList.toggle('hidden',onLog||onCust);
@@ -191,7 +194,10 @@ function route(){
  $('custScreen').classList.toggle('hidden',!onCust);
  $('backBtn').classList.toggle('hidden',!(onLog||onCust));
  if(!onLog&&!onCust){renderToday();window.scrollTo(0,0)}
- if(onCust){renderCust();window.scrollTo(0,0)}
+ if(onCust){try{renderCust()}catch(e){}window.scrollTo(0,0)}
+ }catch(e){
+  try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hs=$('homeScreen');if(hs)hs.classList.remove('hidden')}catch(x){}
+ }
 }
 window.addEventListener('hashchange',route);
 function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
@@ -231,15 +237,19 @@ function renderToday(){
  $('tAmt').textContent=m.toFixed(2);
 }
 const CKEY='sigil_customers';
-let customers=JSON.parse(localStorage.getItem(CKEY)||'[]');
+let customers=safeParse(CKEY);
 let editCustId=null;
 function persistCust(){localStorage.setItem(CKEY,JSON.stringify(customers))}
 function normPhone(p){return String(p||'').replace(/[^\d+]/g,'')}
 function renderCust(){
+ try{
  const q=$('cq').value.trim();
  const rows=customers.filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
  $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(c.name)}</div><a class="cphone" href="tel:${esc(normPhone(c.phone))}">${esc(c.phone)}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
  $('custCount').textContent='عدد العملاء: '+customers.length;
+ }catch(e){
+  try{var cl=$('custList');if(cl)cl.innerHTML='<p style="color:#ffd894;margin:0;font-size:16px">حصلت مشكلة في عرض العملاء. اضغط رجوع وجرّب تاني، ولو فضلت المشكلة قول لنا.</p>';var cc=$('custCount');if(cc)cc.textContent=''}catch(x){}
+ }
 }
 function resetCust(){['cname','cphone'].forEach(i=>$(i).value='');editCustId=null;$('custSaveBtn').textContent='حفظ العميل'}
 function saveCust(){
@@ -322,8 +332,19 @@ function restore(e){
  else if(d&&Array.isArray(d.log)){if(confirm('هيتم استبدال البيانات والعملاء الحاليين. تكمل؟')){data=d.log;customers=Array.isArray(d.customers)?d.customers:[];persist();persistCust();render();renderCust()}}
  else throw 0;}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
 }
-render();route();
+try{render()}catch(e){}
+try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+window.addEventListener('error',function(){try{
+ var anyShown=false,sc=document.querySelectorAll('.screen');
+ for(var i=0;i<sc.length;i++){if(!sc[i].classList.contains('hidden'))anyShown=true}
+ var txt=(document.body.innerText||'').trim();
+ if(!anyShown||txt.length<40){
+  for(var j=0;j<sc.length;j++){sc[j].classList.add('hidden')}
+  var hm=document.getElementById('homeScreen');if(hm)hm.classList.remove('hidden');
+  var be=document.getElementById('bootErr');if(be)be.classList.remove('hidden');
+ }
+}catch(e){}});
 
 let tw=null;
 function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
