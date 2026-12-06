@@ -90,6 +90,11 @@ th{background:#2f4a59;color:#f6efdf}
 #updBar.done button{display:none}
 @keyframes updPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.02)}}
 body.updOn{padding-top:64px}
+html,body{overflow-x:hidden;max-width:100%}
+main,.screen,.card,.cust,tr,td{max-width:100%;min-width:0}
+.cust .cname,.cust .cphone,td,.tot span{overflow-wrap:anywhere;word-break:break-word}
+.tot span{white-space:normal}
+.cust{overflow:hidden}
 @media(min-width:1000px){
  main{max-width:1200px;padding:20px 28px}
  #homeScreen{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -213,14 +218,15 @@ function dec(v){
   if(/^[\x00-\x7F]*$/.test(s)){
    if(/=[0-9A-Fa-f]{2}/.test(s)){
     try{
-     var qp=s.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,function(m,h){return String.fromCharCode(parseInt(h,16))});
+     var qp=s.replace(/=\r?\n/g,'').replace(/=\s*$/,'');
+     qp=qp.replace(/=([0-9A-Fa-f]{2})/g,function(m,h){return String.fromCharCode(parseInt(h,16))});
      var bytes=new Uint8Array(qp.length);
      for(var i=0;i<qp.length;i++)bytes[i]=qp.charCodeAt(i)&255;
-     var d=new TextDecoder('utf-8').decode(bytes);
+     var d=new TextDecoder('utf-8').decode(bytes).replace(/\uFFFD+$/,'');
      if(d&&d.indexOf('\uFFFD')<0)s=d;
     }catch(e){}
    }else if(/%[0-9A-Fa-f]{2}/.test(s)){
-    try{var p=decodeURIComponent(s);if(p&&p!==s)s=p}catch(e){}
+    try{var p=decodeURIComponent(s.replace(/%[0-9A-Fa-f]?$/,''));if(p&&p!==s)s=p}catch(e){}
    }
   }
   if(s===before)break;
@@ -320,7 +326,7 @@ function addMany(list){
   const name=dec(String(it.name||'')).trim(), phone=dec(String(it.phone||'')).trim();
   if(!name&&!phone)continue;
   const key=normPhone(phone);
-  if(key&&customers.some(c=>normPhone(c.phone)===key)){dup++;continue}
+  if(key){var ex=customers.find(c=>normPhone(c.phone)===key);if(ex){if(name.length>String(ex.name).length&&name.indexOf(String(ex.name))===0){ex.name=name;ex.updated_at=Date.now()}dup++;continue}}
   if(!key&&customers.some(c=>String(c.name).trim()===name)){dup++;continue}
   customers.push({id:Date.now()+Math.floor(Math.random()*100000),name:name||phone,phone,updated_at:Date.now()});
   added++;
@@ -387,7 +393,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=19;
+const APP_VERSION=20;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
