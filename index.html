@@ -44,7 +44,8 @@ th{background:#2f4a59;color:#f6efdf}
 .tot span{white-space:nowrap}
 .cust{border:1px solid #3a586a;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#1e2f39}
 .cust .cname{font-size:20px;font-weight:bold;color:#f6efdf}
-.cust .cphone{display:inline-block;font-size:22px;font-weight:bold;color:#f4c98a;text-decoration:none;margin-top:6px;padding:6px 0;direction:ltr}
+.cust .cphone,.ph{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.cphone{display:inline-block;font-size:22px;font-weight:bold;color:#f4c98a;text-decoration:none;margin-top:6px;padding:6px 0;direction:ltr}
 .cust .cacts{margin-top:8px;display:flex;gap:8px}
 #custList .cust:last-child{margin-bottom:0}
 @media(max-width:700px){
@@ -392,7 +393,7 @@ function filtered(){var q=$('q').value.trim();var qd=normPhone2(q);return data.f
 })}
 function render(){
  const rows=filtered().slice().reverse();
- $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="التليفون">${esc(dec(r.phone||''))}</td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="sec" onclick="markDelivered(${r.id})">${r.delivered?'رجّع':'مُسلَّم'}</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
+ $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="التليفون"><span class="ph">${esc(dec(r.phone||''))}</span></td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="sec" onclick="markDelivered(${r.id})">${r.delivered?'رجّع':'مُسلَّم'}</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
  const all=filtered();
  const w=k=>all.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
  const m=all.reduce((s,r)=>s+r.amount,0);
@@ -665,7 +666,7 @@ try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catc
 try{if($('karat'))$('karat').value='18'}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=27;
+const APP_VERSION=28;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
