@@ -197,27 +197,26 @@ h3{overflow-wrap:anywhere}
   <p style="margin:0 0 12px;color:#b9c9d3;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
   <p id="ocrNote" class="ocrnote hidden">البيانات دي اتقرت من الصورة. راجعها وعدّل أي حاجة غلط قبل ما تدوس حفظ.</p>
   <div class="grid">
-   <div class="full"><label>اسم العميل</label><input id="name"></div>
-   <div class="full"><label>رقم التليفون</label><input id="phone" type="tel" inputmode="tel"></div>
+   <div class="full"><label>اسم العميل</label><input id="name" list="dlNames" autocomplete="off" onchange="pickName()"></div>
+   <div class="full"><label>رقم التليفون</label><input id="phone" type="tel" inputmode="tel" list="dlPhones" autocomplete="off" onchange="pickPhone()"></div>
    <div class="full"><label>الوصف</label><input id="desc"></div>
    <div><label>الوزن (جرام)</label><input id="weight" type="number" step="0.01" min="0" inputmode="decimal"></div>
    <div><label>العيار</label><select id="karat"><option value="21">عيار 21</option><option value="18" selected>عيار 18</option></select></div>
    <div class="full"><label>المبلغ</label><input id="amount" type="number" step="0.01" min="0" inputmode="decimal"></div>
   </div>
+  <datalist id="dlNames"></datalist>
+  <datalist id="dlPhones"></datalist>
+  <p id="formWarn" class="hidden" style="margin:12px 0 0;color:#ffd894;font-size:16px;font-weight:700;line-height:1.6"></p>
   <div class="row"><button onclick="save()" id="saveBtn">حفظ</button><button class="sec" onclick="resetForm()">مسح الخانات</button></div>
  </div>
  <div class="card" id="listCard">
   <div class="row" style="margin-top:0">
    <input id="q" placeholder="بحث باسم العميل أو الوصف" oninput="render()" style="max-width:320px">
-   <button class="sec" id="delBtn" onclick="toggleDelivered()">المسلَّم</button><button class="sec" onclick="exportCsv()">تصدير إلى إكسيل</button>
-   <button class="sec" onclick="backup()">حفظ نسخة احتياطية</button>
-   <button class="sec" onclick="document.getElementById('rf').click()">استرجاع نسخة احتياطية</button>
-   <input id="rf" type="file" accept=".json" style="display:none" onchange="restore(event)">
+   <button class="sec" id="delBtn" onclick="toggleDelivered()">المسلَّم</button>
   </div>
   <div style="overflow-x:auto;margin-top:14px">
   <table><thead><tr><th>#</th><th>التاريخ</th><th>اسم العميل</th><th>التليفون</th><th>الوصف</th><th>الوزن</th><th>العيار</th><th>المبلغ</th><th></th></tr></thead>
   <tbody id="tb"></tbody></table></div>
-  <p class="tot" id="totals"></p>
  </div>
  <button class="big alt" onclick="go('home')">رجوع للرئيسية</button>
 </section>
@@ -281,6 +280,8 @@ h3{overflow-wrap:anywhere}
   <div class="setrow" style="margin-top:10px"><span>الإصدار</span><b id="setVer">-</b></div>
   <button class="sec" style="width:100%;margin-top:10px" onclick="checkVersionNow()">تحقق من وجود تحديث</button>
   <button class="sec" style="width:100%;margin-top:10px" onclick="backup()">حفظ نسخة احتياطية</button>
+  <button class="sec" style="width:100%;margin-top:10px" onclick="document.getElementById('srf').click()">استرجاع نسخة احتياطية</button>
+  <input id="srf" type="file" accept=".json" style="display:none" onchange="restore(event)">
   <button class="sec" style="width:100%;margin-top:10px" onclick="exportCsv()">تصدير إلى إكسيل</button>
  </div>
 </section>
@@ -363,17 +364,43 @@ function route(){
  }catch(e){showErr('route',e)}
 }
 window.addEventListener('hashchange',route);
-function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','phone','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='18';editId=null;window.__orderId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
+function resetForm(){clearWarn();const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','phone','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='18';editId=null;window.__orderId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
+function warnForm(msg,field){try{var w=$('formWarn');if(w){w.textContent=msg;w.classList.remove('hidden')}var f=field&&$(field);if(f){try{f.focus();f.scrollIntoView({block:'center'})}catch(e){}}}catch(e){}}
+function clearWarn(){try{var w=$('formWarn');if(w){w.textContent='';w.classList.add('hidden')}}catch(e){}}
+function fillLists(){
+ try{
+  var a=document.getElementById('dlNames'),b=document.getElementById('dlPhones');
+  if(a)a.innerHTML=customers.map(function(c){var n=String(dec(c.name)||'').trim();return n?'<option value="'+esc(n)+'">'+esc(dec(c.phone)||'')+'</option>':''}).join('');
+  if(b)b.innerHTML=customers.map(function(c){var p=String(dec(c.phone)||'').trim();return p?'<option value="'+esc(p)+'">'+esc(dec(c.name)||'')+'</option>':''}).join('');
+ }catch(e){}
+}
+function pickName(){try{var v=String($('name').value||'').trim();if(!v)return;var c=customers.filter(function(x){return String(dec(x.name)||'').trim()===v})[0];if(c&&$('phone')&&!String($('phone').value||'').trim())$('phone').value=String(dec(c.phone)||'')}catch(e){}}
+function pickPhone(){try{var v=String($('phone').value||'').trim();if(!v)return;var np=normPhone2(v);var c=customers.filter(function(x){return normPhone2(x.phone)===np})[0];if(c&&$('name')&&!String($('name').value||'').trim())$('name').value=String(dec(c.name)||'')}catch(e){}}
+function addCustomerFromEntry(name,ph){
+ try{
+  var np=normPhone2(ph),nn=String(dec(name)||'').trim();
+  var found=np?customers.filter(function(c){return normPhone2(c.phone)===np})[0]:customers.filter(function(c){return String(dec(c.name)||'').trim()===nn})[0];
+  if(found)return false;
+  customers.push({id:Date.now(),name:name,phone:ph,updated_at:Date.now()});
+  persistCust();renderCust();fillLists();
+  return true;
+ }catch(e){return false}
+}
 function save(){
+ clearWarn();
  const name=$('name').value.trim();
- if(!name){alert('اكتب اسم العميل');return}
+ if(!name){warnForm('اكتب اسم العميل الأول','name');return}
+ const descRaw=String($('desc').value||'');
+ if(!descRaw.trim()){warnForm('اكتب وصف الشغل الأول — أي حرف يكفي (نقطة أو شرطة أو رقم)','desc');return}
  const w=parseFloat($('weight').value);
- if(isNaN(w)){alert('اكتب الوزن بالأرقام');return}
+ if(isNaN(w)){warnForm('اكتب الوزن بالأرقام','weight');return}
  const aRaw=parseFloat($('amount').value);
  const a=isNaN(aRaw)?0:aRaw;
  const ph=String($('phone').value||'').trim();
  const phFromOrder=(window.__orderId?((orders.find(function(x){return String(x.id)===String(window.__orderId)})||{}).phone||''):'');
- const rec={id:editId||Date.now(),phone:(ph||phFromOrder||''),order_id:(window.__orderId||undefined),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:$('desc').value.trim(),weight:w,karat:$('karat').value,amount:a,updated_at:Date.now()};
+ const rec={id:editId||Date.now(),phone:(ph||phFromOrder||''),order_id:(window.__orderId||undefined),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:descRaw.trim(),weight:w,karat:$('karat').value,amount:a,updated_at:Date.now()};
+ const phFinal=String(rec.phone||'').trim();
+ addCustomerFromEntry(name,phFinal);
  if(editId){data=data.map(r=>r.id===editId?rec:r)}else{data.push(rec)}
  persist();resetForm();render();pushSoon();
 }
@@ -392,12 +419,13 @@ function filtered(){var q=$('q').value.trim();var qd=normPhone2(q);return data.f
  return false;
 })}
 function render(){
+ try{fillLists()}catch(e){}
  const rows=filtered().slice().reverse();
  $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="التليفون"><span class="ph">${esc(dec(r.phone||''))}</span></td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="sec" onclick="markDelivered(${r.id})">${r.delivered?'رجّع':'مُسلَّم'}</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
  const all=filtered();
  const w=k=>all.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
  const m=all.reduce((s,r)=>s+r.amount,0);
- $('totals').innerHTML=`<span>عدد البيانات: ${all.length}</span><span>وزن عيار 21: ${w('21')} جم</span><span>وزن عيار 18: ${w('18')} جم</span><span>إجمالي المبلغ: ${m.toFixed(2)}</span>`;
+ var _t=$('totals');if(_t)_t.innerHTML=`<span>عدد البيانات: ${all.length}</span><span>وزن عيار 21: ${w('21')} جم</span><span>وزن عيار 18: ${w('18')} جم</span><span>إجمالي المبلغ: ${m.toFixed(2)}</span>`;
  renderToday();
 }
 function renderToday(){try{
@@ -579,6 +607,7 @@ function renderCust(){
  const rows=customers.filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
  $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(dec(c.name))}</div><a class="cphone" href="tel:${esc(normPhone(dec(c.phone)))}">${esc(dec(c.phone))}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
  $('custCount').textContent='عدد العملاء: '+customers.length;
+ try{fillLists()}catch(e){}
  }catch(e){custFail(e)}
 }
 function resetCust(){['cname','cphone'].forEach(i=>$(i).value='');editCustId=null;$('custSaveBtn').textContent='حفظ العميل'}
@@ -666,7 +695,7 @@ try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catc
 try{if($('karat'))$('karat').value='18'}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=28;
+const APP_VERSION=29;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
