@@ -197,9 +197,10 @@ h3{overflow-wrap:anywhere}
   <p id="ocrNote" class="ocrnote hidden">البيانات دي اتقرت من الصورة. راجعها وعدّل أي حاجة غلط قبل ما تدوس حفظ.</p>
   <div class="grid">
    <div class="full"><label>اسم العميل</label><input id="name"></div>
+   <div class="full"><label>رقم التليفون</label><input id="phone" type="tel" inputmode="tel"></div>
    <div class="full"><label>الوصف</label><input id="desc"></div>
    <div><label>الوزن (جرام)</label><input id="weight" type="number" step="0.01" min="0" inputmode="decimal"></div>
-   <div><label>العيار</label><select id="karat"><option value="21">عيار 21</option><option value="18">عيار 18</option></select></div>
+   <div><label>العيار</label><select id="karat"><option value="21">عيار 21</option><option value="18" selected>عيار 18</option></select></div>
    <div class="full"><label>المبلغ</label><input id="amount" type="number" step="0.01" min="0" inputmode="decimal"></div>
   </div>
   <div class="row"><button onclick="save()" id="saveBtn">حفظ</button><button class="sec" onclick="resetForm()">مسح الخانات</button></div>
@@ -213,7 +214,7 @@ h3{overflow-wrap:anywhere}
    <input id="rf" type="file" accept=".json" style="display:none" onchange="restore(event)">
   </div>
   <div style="overflow-x:auto;margin-top:14px">
-  <table><thead><tr><th>#</th><th>التاريخ</th><th>اسم العميل</th><th>الوصف</th><th>الوزن</th><th>العيار</th><th>المبلغ</th><th></th></tr></thead>
+  <table><thead><tr><th>#</th><th>التاريخ</th><th>اسم العميل</th><th>التليفون</th><th>الوصف</th><th>الوزن</th><th>العيار</th><th>المبلغ</th><th></th></tr></thead>
   <tbody id="tb"></tbody></table></div>
   <p class="tot" id="totals"></p>
  </div>
@@ -361,19 +362,23 @@ function route(){
  }catch(e){showErr('route',e)}
 }
 window.addEventListener('hashchange',route);
-function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='21';editId=null;window.__orderId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
+function resetForm(){const _n=$('ocrNote');if(_n)_n.classList.add('hidden');['name','phone','desc','weight','amount'].forEach(i=>$(i).value='');$('karat').value='18';editId=null;window.__orderId=null;$('formTitle').textContent='إضافة شغل جديد';$('saveBtn').textContent='حفظ'}
 function save(){
  const name=$('name').value.trim();
  if(!name){alert('اكتب اسم العميل');return}
- const w=parseFloat($('weight').value),a=parseFloat($('amount').value);
- if(isNaN(w)||isNaN(a)){alert('اكتب الوزن والمبلغ بالأرقام');return}
- const rec={id:editId||Date.now(),phone:(window.__orderId?((orders.find(function(x){return String(x.id)===String(window.__orderId)})||{}).phone||''):undefined),order_id:(window.__orderId||undefined),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:$('desc').value.trim(),weight:w,karat:$('karat').value,amount:a,updated_at:Date.now()};
+ const w=parseFloat($('weight').value);
+ if(isNaN(w)){alert('اكتب الوزن بالأرقام');return}
+ const aRaw=parseFloat($('amount').value);
+ const a=isNaN(aRaw)?0:aRaw;
+ const ph=String($('phone').value||'').trim();
+ const phFromOrder=(window.__orderId?((orders.find(function(x){return String(x.id)===String(window.__orderId)})||{}).phone||''):'');
+ const rec={id:editId||Date.now(),phone:(ph||phFromOrder||''),order_id:(window.__orderId||undefined),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:$('desc').value.trim(),weight:w,karat:$('karat').value,amount:a,updated_at:Date.now()};
  if(editId){data=data.map(r=>r.id===editId?rec:r)}else{data.push(rec)}
  persist();resetForm();render();pushSoon();
 }
 function edit(id){
  const r=data.find(x=>x.id===id);if(!r)return;
- editId=id;$('name').value=r.name;$('desc').value=r.desc;$('weight').value=r.weight;$('karat').value=r.karat;$('amount').value=r.amount;
+ editId=id;$('name').value=r.name;if($('phone'))$('phone').value=r.phone||'';$('desc').value=r.desc;$('weight').value=r.weight;$('karat').value=r.karat;$('amount').value=r.amount;
  $('formTitle').textContent='تعديل البيان';$('saveBtn').textContent='حفظ التعديل';window.scrollTo(0,0);
 }
 function del(id){if(confirm('تحذف البيان ده؟')){data=data.filter(x=>x.id!==id);persist();render();if(syncReady())pushTombstone('entry',id)}}
@@ -387,7 +392,7 @@ function filtered(){var q=$('q').value.trim();var qd=normPhone2(q);return data.f
 })}
 function render(){
  const rows=filtered().slice().reverse();
- $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="sec" onclick="markDelivered(${r.id})">${r.delivered?'رجّع':'مُسلَّم'}</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
+ $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="التليفون">${esc(dec(r.phone||''))}</td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="sec" onclick="markDelivered(${r.id})">${r.delivered?'رجّع':'مُسلَّم'}</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
  const all=filtered();
  const w=k=>all.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
  const m=all.reduce((s,r)=>s+r.amount,0);
@@ -503,6 +508,7 @@ function orderStage(id,st){
    setTimeout(function(){
     try{
      if($('name'))$('name').value=dec(o.name);
+     if($('phone'))$('phone').value=o.phone||'';
      if($('desc'))$('desc').value=dec(o.desc);
      $('formTitle').textContent='تحويل الطلب لسجل الشغل';
      $('saveBtn').textContent='حفظ في سجل الشغل';
@@ -645,7 +651,7 @@ function importCsv(e){const f=e.target.files[0];if(!f)return;const rd=new FileRe
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
 function exportCsv(){
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- const lines=['التاريخ,اسم العميل,الوصف,الوزن,العيار,المبلغ,الحالة'].concat(data.slice().map(r=>[r.date,q(dec(r.name)),q(dec(r.desc)),r.weight,r.karat,r.amount,r.delivered?'مُسلَّم':'معلّق'].join(',')));
+ const lines=['التاريخ,اسم العميل,التليفون,الوصف,الوزن,العيار,المبلغ,الحالة'].concat(data.slice().map(r=>[r.date,q(dec(r.name)),q(dec(r.phone||'')),q(dec(r.desc)),r.weight,r.karat,(Number(r.amount)||0),r.delivered?'مُسلَّم':'معلّق'].join(',')));
  dl('سجل-الشغل.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
 function backup(){dl('نسخة-احتياطية-'+today()+'.json',JSON.stringify({v:2,log:data,customers}),'application/json')}
@@ -656,9 +662,10 @@ function restore(e){
  else throw 0;}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
 }
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
+try{if($('karat'))$('karat').value='18'}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=26;
+const APP_VERSION=27;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
