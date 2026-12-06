@@ -334,7 +334,11 @@ function restore(e){
 }
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){try{r.update()}catch(e){}}).catch(function(){});
+ var __hadSW=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(__hadSW&&!window.__swReload){window.__swReload=1;location.reload()}});
+}
 window.addEventListener('error',function(){try{
  var anyShown=false,sc=document.querySelectorAll('.screen');
  for(var i=0;i<sc.length;i++){if(!sc[i].classList.contains('hidden'))anyShown=true}
