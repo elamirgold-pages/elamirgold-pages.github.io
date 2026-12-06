@@ -409,33 +409,36 @@ async function syncNow(quiet) {
   if (!syncReady() || !navigator.onLine) return { skipped: true };
   try {
     const since = Number(localStorage.getItem(SINCE_KEY) || 0);
+    let pulled = null;
+    try { pulled = await api('/api/pull?since=' + since); } catch (e) { pulled = null; }
+    let changed = false;
+    if (pulled) {
+      for (const r of pulled.entries || []) {
+        const local = data.find(x => String(x.id) === String(r.id));
+        if (r.deleted) {
+          if (local) { data = data.filter(x => String(x.id) !== String(r.id)); changed = true; }
+          continue;
+        }
+        const rec = { id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
+        if (!local) { data.push(rec); changed = true; }
+        else if ((r.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
+      }
+      for (const c of pulled.customers || []) {
+        const local = customers.find(x => String(x.id) === String(c.id));
+        if (c.deleted) {
+          if (local) { customers = customers.filter(x => String(x.id) !== String(c.id)); changed = true; }
+          continue;
+        }
+        const rec = { id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at };
+        if (!local) { customers.push(rec); changed = true; }
+        else if ((c.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
+      }
+    }
+    if (changed) { persist(); persistCust(); render(); renderCust(); renderToday(); }
     const pushE = data.map(r => ({ id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at || 0 }));
     const pushC = customers.map(c => ({ id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at || 0 }));
     const res = await api('/api/push', { method: 'POST', body: JSON.stringify({ entries: pushE, customers: pushC }) });
-    const pulled = await api('/api/pull?since=' + since);
-    let changed = false;
-    for (const r of pulled.entries || []) {
-      const local = data.find(x => String(x.id) === String(r.id));
-      if (r.deleted) {
-        if (local) { data = data.filter(x => String(x.id) !== String(r.id)); changed = true; }
-        continue;
-      }
-      const rec = { id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
-      if (!local) { data.push(rec); changed = true; }
-      else if ((r.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
-    }
-    for (const c of pulled.customers || []) {
-      const local = customers.find(x => String(x.id) === String(c.id));
-      if (c.deleted) {
-        if (local) { customers = customers.filter(x => String(x.id) !== String(c.id)); changed = true; }
-        continue;
-      }
-      const rec = { id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at };
-      if (!local) { customers.push(rec); changed = true; }
-      else if ((c.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
-    }
-    localStorage.setItem(SINCE_KEY, String(Math.max(0, (pulled.now || Date.now()) - 300000)));
-    if (changed) { persist(); persistCust(); render(); renderCust(); renderToday(); }
+    localStorage.setItem(SINCE_KEY, String(Math.max(0, ((pulled && pulled.now) || res.now || Date.now()) - 300000)));
     return { ok: true, changed };
   } catch (e) {
     if (!quiet) showSyncState('مش قادر يوصل للسيرفر دلوقتي. البيانات محفوظة على الجهاز وهتتزامن لما النت يرجع.');
