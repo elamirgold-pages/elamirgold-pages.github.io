@@ -80,6 +80,8 @@ th{background:#2f4a59;color:#f6efdf}
 .cam{display:block;width:100%;margin-top:10px;padding:14px;border-radius:14px;background:#16242e;color:#f3c98a;border:2px solid #3b5666;font-size:19px;font-weight:700;cursor:pointer}
 .ocrstatus{margin-top:10px;padding:12px;border-radius:12px;background:#16242e;color:#eec98d;font-size:16px;text-align:center}
 .ocrnote{margin:0 0 12px;padding:12px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:16px;font-weight:700}
+.syncbtn{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:transparent;color:#9fb6c4;border:2px dashed #3b5666;font-size:16px;cursor:pointer}
+.syncstate{margin-top:8px;padding:10px;border-radius:10px;background:#16242e;color:#eec98d;font-size:15px;text-align:center}
 </style>
 </head>
 <body>
@@ -106,6 +108,8 @@ th{background:#2f4a59;color:#f6efdf}
  <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة أو فاتورة</button>
  <input id="pf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrPhoto(event)">
  <div id="ocrStatus" class="ocrstatus hidden"></div>
+ <button class="syncbtn" onclick="syncTap()">🔄 مزامنة الأجهزة</button>
+ <div id="syncState" class="syncstate hidden"></div>
 </section>
 
 <section id="logScreen" class="screen hidden">
@@ -194,16 +198,16 @@ function save(){
  if(!name){alert('اكتب اسم العميل');return}
  const w=parseFloat($('weight').value),a=parseFloat($('amount').value);
  if(isNaN(w)||isNaN(a)){alert('اكتب الوزن والمبلغ بالأرقام');return}
- const rec={id:editId||Date.now(),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:$('desc').value.trim(),weight:w,karat:$('karat').value,amount:a};
+ const rec={id:editId||Date.now(),date:editId?(data.find(x=>x.id===editId)||{}).date:stamp(),name,desc:$('desc').value.trim(),weight:w,karat:$('karat').value,amount:a,updated_at:Date.now()};
  if(editId){data=data.map(r=>r.id===editId?rec:r)}else{data.push(rec)}
- persist();resetForm();render();
+ persist();resetForm();render();pushSoon();
 }
 function edit(id){
  const r=data.find(x=>x.id===id);if(!r)return;
  editId=id;$('name').value=r.name;$('desc').value=r.desc;$('weight').value=r.weight;$('karat').value=r.karat;$('amount').value=r.amount;
  $('formTitle').textContent='تعديل البيان';$('saveBtn').textContent='حفظ التعديل';window.scrollTo(0,0);
 }
-function del(id){if(confirm('تحذف البيان ده؟')){data=data.filter(r=>r.id!==id);persist();render()}}
+function del(id){if(confirm('تحذف البيان ده؟')){data=data.filter(x=>x.id!==id);persist();render();if(syncReady())pushTombstone('entry',id)}}
 function filtered(){const q=$('q').value.trim();return data.filter(r=>!q||r.name.includes(q)||r.desc.includes(q))}
 function render(){
  const rows=filtered().slice().reverse();
@@ -240,12 +244,12 @@ function saveCust(){
  const name=$('cname').value.trim(), phone=$('cphone').value.trim();
  if(!name){alert('اكتب اسم العميل');return}
  if(!normPhone(phone)){alert('اكتب رقم التليفون');return}
- if(editCustId){customers=customers.map(c=>c.id===editCustId?{id:editCustId,name,phone}:c)}
- else{customers.push({id:Date.now(),name,phone})}
- persistCust();resetCust();renderCust();
+ if(editCustId){customers=customers.map(c=>c.id===editCustId?{id:editCustId,name,phone,updated_at:Date.now()}:c)}
+ else{customers.push({id:Date.now(),name,phone,updated_at:Date.now()})}
+ persistCust();resetCust();renderCust();pushSoon();
 }
 function editCust(id){const c=customers.find(x=>x.id===id);if(!c)return;editCustId=id;$('cname').value=c.name;$('cphone').value=c.phone;$('custSaveBtn').textContent='حفظ التعديل';window.scrollTo(0,0)}
-function delCust(id){if(confirm('تحذف العميل ده؟')){customers=customers.filter(c=>c.id!==id);persistCust();renderCust()}}
+function delCust(id){if(confirm('تحذف العميل ده؟')){customers=customers.filter(c=>c.id!==id);persistCust();renderCust();if(syncReady())pushTombstone('customer',id)}}
 function addMany(list){
  let added=0,dup=0;
  for(const it of list){
@@ -254,10 +258,10 @@ function addMany(list){
   const key=normPhone(phone);
   if(key&&customers.some(c=>normPhone(c.phone)===key)){dup++;continue}
   if(!key&&customers.some(c=>String(c.name).trim()===name)){dup++;continue}
-  customers.push({id:Date.now()+Math.floor(Math.random()*100000),name:name||phone,phone});
+  customers.push({id:Date.now()+Math.floor(Math.random()*100000),name:name||phone,phone,updated_at:Date.now()});
   added++;
  }
- persistCust();renderCust();
+ persistCust();renderCust();pushSoon();
  return {added,dup};
 }
 function parseVcf(text){
@@ -370,6 +374,96 @@ async function ocrPhoto(e){
 window.__ocrTest=async function(url){const b=await fetch(url).then(r=>r.blob());const w=await getWorker();const r=await w.recognize(b);return {text:r.data.text,parsed:parsePaper(r.data.text||'')}};
 
 if(location.search.indexOf('ocrtest')>-1){window.addEventListener('load',async()=>{try{const r=await window.__ocrTest('ocrtest.png');const pre=document.createElement('pre');pre.id='ocrout';pre.textContent=JSON.stringify(r);document.body.appendChild(pre)}catch(e){const pre=document.createElement('pre');pre.id='ocrout';pre.textContent='ERR '+e.message;document.body.appendChild(pre)}})()}
+// ورشة الأمير جولد — client sync layer (local-first)
+// Splice into index.html. API_BASE is filled after the Worker is deployed.
+
+const API_BASE = 'https://elamir-sync.tamerpop868.workers.dev';
+const TOKEN_KEY = 'elamir_token';
+const SINCE_KEY = 'elamir_since';
+
+function syncToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+function setSyncToken(t) { localStorage.setItem(TOKEN_KEY, t || ''); }
+
+async function api(path, opts) {
+  const res = await fetch(API_BASE + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(opts && opts.headers), ...(syncToken() ? { Authorization: 'Bearer ' + syncToken() } : {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(body.error || ('http_' + res.status)); e.status = res.status; throw e; }
+  return body;
+}
+
+async function syncLogin(pin) {
+  const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ pin }) });
+  setSyncToken(r.token);
+  return r;
+}
+
+function syncReady() { return !!syncToken(); }
+
+// push everything local, then pull everything newer
+async function syncNow(quiet) {
+  if (!syncReady() || !navigator.onLine) return { skipped: true };
+  try {
+    const since = Number(localStorage.getItem(SINCE_KEY) || 0);
+    const pushE = data.map(r => ({ id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at || 0 }));
+    const pushC = customers.map(c => ({ id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at || 0 }));
+    const res = await api('/api/push', { method: 'POST', body: JSON.stringify({ entries: pushE, customers: pushC }) });
+    const pulled = await api('/api/pull?since=' + since);
+    let changed = false;
+    for (const r of pulled.entries || []) {
+      const local = data.find(x => String(x.id) === String(r.id));
+      if (r.deleted) {
+        if (local) { data = data.filter(x => String(x.id) !== String(r.id)); changed = true; }
+        continue;
+      }
+      const rec = { id: r.id, name: r.name, desc: r.descr, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
+      if (!local) { data.push(rec); changed = true; }
+      else if ((r.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
+    }
+    for (const c of pulled.customers || []) {
+      const local = customers.find(x => String(x.id) === String(c.id));
+      if (c.deleted) {
+        if (local) { customers = customers.filter(x => String(x.id) !== String(c.id)); changed = true; }
+        continue;
+      }
+      const rec = { id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at };
+      if (!local) { customers.push(rec); changed = true; }
+      else if ((c.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
+    }
+    localStorage.setItem(SINCE_KEY, String(res.now || Date.now()));
+    if (changed) { persist(); persistCust(); render(); renderCust(); renderToday(); }
+    return { ok: true, changed };
+  } catch (e) {
+    if (!quiet) showSyncState('مش قادر يوصل للسيرفر دلوقتي. البيانات محفوظة على الجهاز وهتتزامن لما النت يرجع.');
+    return { error: e.message };
+  }
+}
+
+function showSyncState(msg) {
+  const el = document.getElementById('syncState');
+  if (el) { el.textContent = msg || ''; el.classList.toggle('hidden', !msg); }
+}
+
+async function askPin() {
+  const pin = prompt('اكتب الرقم السري (PIN) بتاع المزامنة');
+  if (!pin) return false;
+  try { await syncLogin(pin); showSyncState('المزامنة شغالة'); return true; }
+  catch (e) { showSyncState(e.status === 401 ? 'الرقم السري غلط. جرّب تاني.' : 'مشكلة في الاتصال.'); return false; }
+}
+
+window.addEventListener('online', () => syncNow(true));
+window.addEventListener('load', () => { if (syncReady()) syncNow(true); });
+
+function syncTap(){ if(!syncReady()){ askPin().then(ok=>{ if(ok) syncNow(false); }); } else { showSyncState('جاري المزامنة...'); syncNow(false).then(r=>{ if(r&&r.ok) showSyncState('تمت المزامنة'); }); } }
+function pushSoon(){ if(syncReady()) setTimeout(()=>syncNow(true),400) }
+async function pushTombstone(kind,id){
+ try{
+  const body = kind==='entry' ? {entries:[{id,deleted:1,updated_at:Date.now()}]} : {customers:[{id,deleted:1,updated_at:Date.now()}]};
+  await api('/api/push',{method:'POST',body:JSON.stringify(body)});
+ }catch(e){}
+}
 </script>
 </body>
 </html>
