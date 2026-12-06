@@ -82,6 +82,7 @@ th{background:#2f4a59;color:#f6efdf}
 .ocrnote{margin:0 0 12px;padding:12px;border-radius:12px;background:#3a2f18;color:#ffd894;font-size:16px;font-weight:700}
 .syncbtn{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:transparent;color:#9fb6c4;border:2px dashed #3b5666;font-size:16px;cursor:pointer}
 .syncstate{margin-top:8px;padding:10px;border-radius:10px;background:#16242e;color:#eec98d;font-size:15px;text-align:center}
+.row2{display:flex;gap:10px;margin-top:10px}.row2>button{flex:1;margin-top:0;padding:12px;font-size:17px}
 </style>
 </head>
 <body>
@@ -105,10 +106,12 @@ th{background:#2f4a59;color:#f6efdf}
  <button class="big" onclick="openLog('form')">سجل الشغل</button>
  <button class="big alt" onclick="openLog('list')">كل البيانات</button>
  <button class="big alt" onclick="go('customers')">العملاء</button>
- <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة أو فاتورة</button>
+ <div class="row2">
+  <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة</button>
+  <button class="syncbtn" onclick="syncTap()">مزامنة</button>
+ </div>
  <input id="pf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrPhoto(event)">
  <div id="ocrStatus" class="ocrstatus hidden"></div>
- <button class="syncbtn" onclick="syncTap()">🔄 مزامنة الأجهزة</button>
  <div id="syncState" class="syncstate hidden"></div>
 </section>
 
