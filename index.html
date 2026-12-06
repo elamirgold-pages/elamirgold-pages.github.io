@@ -90,6 +90,19 @@ th{background:#2f4a59;color:#f6efdf}
 #updBar.done button{display:none}
 @keyframes updPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.02)}}
 body.updOn{padding-top:64px}
+@media(min-width:1000px){
+ main{max-width:1200px;padding:20px 28px}
+ #homeScreen{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+ #homeScreen>.logo,#homeScreen>.today,#homeScreen>.syncbtn,#homeScreen>.ocrstatus,#homeScreen>.syncstate{grid-column:1 / -1}
+ #homeScreen>.big{margin:0}
+ .logo{max-height:70px}
+ #homeScreen>.logo{margin:0 auto}
+ .todayGrid{grid-template-columns:repeat(4,1fr)}
+ .todayGrid .wide{grid-column:auto}
+ #logScreen:not(.hidden){display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+ #logScreen>.big{grid-column:1 / -1;margin:0}
+ #formCard,#listCard{margin-bottom:0}
+}
 </style>
 </head>
 <body>
@@ -374,7 +387,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=18;
+const APP_VERSION=19;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
