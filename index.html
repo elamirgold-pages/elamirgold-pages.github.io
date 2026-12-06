@@ -106,11 +106,7 @@ th{background:#2f4a59;color:#f6efdf}
  <button class="big" onclick="openLog('form')">سجل الشغل</button>
  <button class="big alt" onclick="openLog('list')">كل البيانات</button>
  <button class="big alt" onclick="go('customers')">العملاء</button>
- <div class="row2">
-  <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة</button>
-  <button class="syncbtn" onclick="syncTap()">مزامنة</button>
- </div>
- <input id="pf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrPhoto(event)">
+ <button class="syncbtn" onclick="syncTap()">مزامنة الأجهزة</button>
  <div id="ocrStatus" class="ocrstatus hidden"></div>
  <div id="syncState" class="syncstate hidden"></div>
 </section>
@@ -118,6 +114,9 @@ th{background:#2f4a59;color:#f6efdf}
 <section id="logScreen" class="screen hidden">
  <div class="card" id="formCard">
   <h3 id="formTitle">إضافة شغل جديد</h3>
+  <button class="cam" onclick="document.getElementById('pf').click()">📷 صوّر ورقة أو فاتورة</button>
+  <input id="pf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrPhoto(event)">
+
   <p style="margin:0 0 12px;color:#b9c9d3;font-size:15px">التاريخ والوقت بيتسجلوا تلقائي.</p>
   <p id="ocrNote" class="ocrnote hidden">البيانات دي اتقرت من الصورة. راجعها وعدّل أي حاجة غلط قبل ما تدوس حفظ.</p>
   <div class="grid">
@@ -155,8 +154,8 @@ th{background:#2f4a59;color:#f6efdf}
   <div class="row">
    <button class="sec" onclick="document.getElementById('vf').click()">استيراد جهات الاتصال (.vcf)</button>
    <button class="sec" onclick="document.getElementById('cf').click()">استيراد من إكسيل (.csv)</button>
-   <input id="vf" type="file" accept=".vcf,text/vcard,text/x-vcard" style="display:none" onchange="importVcf(event)">
-   <input id="cf" type="file" accept=".csv,text/csv" style="display:none" onchange="importCsv(event)">
+   <input id="vf" type="file" accept="*/*" style="display:none" onchange="importVcf(event)">
+   <input id="cf" type="file" accept="*/*" style="display:none" onchange="importCsv(event)">
   </div>
   <p style="margin:10px 0 0;color:#b9c9d3;font-size:15px">من إكسيل: اختار "حفظ باسم" واختار CSV، وبعدين ارفع الملف هنا.</p>
   <div class="grid" style="margin-top:14px">
@@ -308,8 +307,8 @@ function parseCsv(text){
  }
  return out;
 }
-function importVcf(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseVcf(rd.result);const r=addMany(list);alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
-function importCsv(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseCsv(rd.result);const r=addMany(list);alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
+function importVcf(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseVcf(rd.result);const r=addMany(list);if(!r.added&&!r.dup){alert('الملف ده مفيهوش أرقام تليفونات. جرّب ملف تاني، أو ضيف العميل بإيدك تحت.')}else{alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
+function importCsv(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const list=parseCsv(rd.result);const r=addMany(list);if(!r.added&&!r.dup){alert('الملف ده مفيهوش أرقام تليفونات. جرّب ملف تاني، أو ضيف العميل بإيدك تحت.')}else{alert('تم استيراد '+r.added+' عميل'+(r.dup?'، وتم تجاهل '+r.dup+' مكرر':''))}}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);e.target.value=''}
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
 function exportCsv(){
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
