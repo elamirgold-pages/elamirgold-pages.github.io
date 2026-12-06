@@ -114,13 +114,13 @@ header{position:fixed;top:0;left:0;right:0;z-index:900;height:64px;min-height:64
 body{padding-top:64px}
 body.updOn{padding-top:128px}
 body.updOn header{top:64px}
-header .nav{display:flex;align-items:center;gap:2px;direction:rtl;flex:0 0 auto}
-header .nav button{background:transparent;color:#c3d3dd;font-size:12px;font-weight:700;padding:8px 4px;min-height:40px;border-radius:8px;line-height:1.15;border:0}
+header .nav{display:flex;align-items:center;gap:2px;direction:rtl;flex:0 1 auto;min-width:0}
+header .nav button{background:transparent;color:#c3d3dd;font-size:11.5px;font-weight:700;padding:8px 3px;min-height:38px;border-radius:8px;line-height:1.1;border:0;white-space:nowrap}
 header .nav button.on{color:#1a2833;background:#eec98d}
-header .brand{display:flex;align-items:center;gap:6px;direction:ltr;background:#22323d;border:1px solid #35505f;border-radius:10px;padding:5px 8px;min-width:0;overflow:hidden}
-header .brand img{height:26px;width:auto;border-radius:6px;display:block;flex:0 0 auto}
-header .brand .nm{font-size:14px;font-weight:700;color:#eec98d;white-space:nowrap;line-height:1}
-header .brand .en{font-size:9px;letter-spacing:.4px;color:#c3d3dd;white-space:nowrap;line-height:1}
+header .brand{display:flex;align-items:center;gap:5px;direction:ltr;background:#22323d;border:1px solid #35505f;border-radius:10px;padding:5px 7px;min-width:0;flex:0 1 auto;overflow:hidden;white-space:nowrap}
+header .brand img{height:24px;width:auto;border-radius:5px;display:block;flex:0 0 auto}
+header .brand .nm{font-size:12px;font-weight:700;color:#eec98d;white-space:nowrap;line-height:1;flex:0 0 auto}
+header .brand .en{font-size:8px;letter-spacing:.2px;color:#c3d3dd;white-space:nowrap;line-height:1;flex:0 0 auto}
 #backBtn{display:none!important}
 .row>.big{flex:1;margin:0}
 .st{display:flex;justify-content:space-between;position:relative;margin:12px 6px 6px}
@@ -615,7 +615,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=21;
+const APP_VERSION=22;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
