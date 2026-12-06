@@ -602,7 +602,7 @@ function importCsv(e){const f=e.target.files[0];if(!f)return;const rd=new FileRe
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
 function exportCsv(){
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- const lines=['التاريخ,اسم العميل,الوصف,الوزن,العيار,المبلغ'].concat(filtered().map(r=>[r.date,q(r.name),q(r.desc),r.weight,r.karat,r.amount].join(',')));
+ const lines=['التاريخ,اسم العميل,الوصف,الوزن,العيار,المبلغ,الحالة'].concat(data.slice().map(r=>[r.date,q(dec(r.name)),q(dec(r.desc)),r.weight,r.karat,r.amount,r.delivered?'مُسلَّم':'معلّق'].join(',')));
  dl('سجل-الشغل.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
 function backup(){dl('نسخة-احتياطية-'+today()+'.json',JSON.stringify({v:2,log:data,customers}),'application/json')}
@@ -615,7 +615,7 @@ function restore(e){
 try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=22;
+const APP_VERSION=23;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
