@@ -191,6 +191,37 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const stamp=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function dec(v){
+ var s=String(v==null?'':v);
+ if(!s)return s;
+ s=s.replace(/^(?:[A-Za-z0-9_-]+=[^:;]*;)*[A-Za-z0-9_-]+=QUOTED-PRINTABLE:/i,'');
+ for(var pass=0;pass<3;pass++){
+  var before=s;
+  if(/^[\x00-\x7F]*$/.test(s)){
+   if(/=[0-9A-Fa-f]{2}/.test(s)){
+    try{
+     var qp=s.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,function(m,h){return String.fromCharCode(parseInt(h,16))});
+     var bytes=new Uint8Array(qp.length);
+     for(var i=0;i<qp.length;i++)bytes[i]=qp.charCodeAt(i)&255;
+     var d=new TextDecoder('utf-8').decode(bytes);
+     if(d&&d.indexOf('\uFFFD')<0)s=d;
+    }catch(e){}
+   }else if(/%[0-9A-Fa-f]{2}/.test(s)){
+    try{var p=decodeURIComponent(s);if(p&&p!==s)s=p}catch(e){}
+   }
+  }
+  if(s===before)break;
+ }
+ return s;
+}
+function repairText(){
+ var changed=false,t=Date.now();
+ data=data.map(function(r){var n=dec(r.name),d=dec(r.desc);if(n!==r.name||d!==r.desc){changed=true;var o={};for(var k in r)o[k]=r[k];o.name=n;o.desc=d;o.updated_at=t;return o}return r});
+ customers=customers.map(function(c){var n=dec(c.name),p=dec(c.phone);if(n!==c.name||p!==c.phone){changed=true;var o={};for(var k in c)o[k]=c[k];o.name=n;o.phone=p;o.updated_at=t;return o}return c});
+ if(changed){try{persist()}catch(e){}try{persistCust()}catch(e){}}
+ return changed;
+}
+
 function go(name){location.hash=(name==='home')?'':(name==='customers'?'customers':'log');route()}
 function openLog(where){go('log');setTimeout(()=>{if(where==='list'){const el=$('listCard');if(el)el.scrollIntoView({block:'start'})}else{const n=$('name');if(n){window.scrollTo(0,0);n.focus()}}},120)}
 function route(){
@@ -224,10 +255,10 @@ function edit(id){
  $('formTitle').textContent='تعديل البيان';$('saveBtn').textContent='حفظ التعديل';window.scrollTo(0,0);
 }
 function del(id){if(confirm('تحذف البيان ده؟')){data=data.filter(x=>x.id!==id);persist();render();if(syncReady())pushTombstone('entry',id)}}
-function filtered(){const q=$('q').value.trim();return data.filter(r=>!q||r.name.includes(q)||r.desc.includes(q))}
+function filtered(){const q=$('q').value.trim();return data.filter(r=>!q||dec(r.name).includes(q)||dec(r.desc).includes(q))}
 function render(){
  const rows=filtered().slice().reverse();
- $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(r.name)}</td><td data-label="الوصف">${esc(r.desc)}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
+ $('tb').innerHTML=rows.map((r,i)=>`<tr><td data-label="#">${rows.length-i}</td><td data-label="التاريخ">${esc(r.date)}</td><td data-label="اسم العميل">${esc(dec(r.name))}</td><td data-label="الوصف">${esc(dec(r.desc))}</td><td data-label="الوزن">${r.weight}</td><td data-label="العيار">${r.karat}</td><td data-label="المبلغ">${r.amount}</td><td class="acts"><button class="ed" onclick="edit(${r.id})">تعديل</button><button class="del" onclick="del(${r.id})">حذف</button></td></tr>`).join('');
  const all=filtered();
  const w=k=>all.filter(r=>r.karat===k).reduce((s,r)=>s+r.weight,0).toFixed(2);
  const m=all.reduce((s,r)=>s+r.amount,0);
@@ -253,7 +284,7 @@ function renderCust(){
  try{
  const q=$('cq').value.trim();
  const rows=customers.filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
- $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(c.name)}</div><a class="cphone" href="tel:${esc(normPhone(c.phone))}">${esc(c.phone)}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
+ $('custList').innerHTML=rows.length?rows.map(c=>`<div class="cust"><div class="cname">${esc(dec(c.name))}</div><a class="cphone" href="tel:${esc(normPhone(dec(c.phone)))}">${esc(dec(c.phone))}</a><div class="cacts"><button class="ed" onclick="editCust(${c.id})">تعديل</button><button class="del" onclick="delCust(${c.id})">حذف</button></div></div>`).join(''):'<p style="color:#b9c9d3;margin:0">مفيش عملاء لسه.</p>';
  $('custCount').textContent='عدد العملاء: '+customers.length;
  }catch(e){
   try{var cl=$('custList');if(cl)cl.innerHTML='<p style="color:#ffd894;margin:0;font-size:16px">حصلت مشكلة في عرض العملاء. اضغط رجوع وجرّب تاني، ولو فضلت المشكلة قول لنا.</p>';var cc=$('custCount');if(cc)cc.textContent=''}catch(x){}
@@ -273,7 +304,7 @@ function delCust(id){if(confirm('تحذف العميل ده؟')){customers=custo
 function addMany(list){
  let added=0,dup=0;
  for(const it of list){
-  const name=String(it.name||'').trim(), phone=String(it.phone||'').trim();
+  const name=dec(String(it.name||'')).trim(), phone=dec(String(it.phone||'')).trim();
   if(!name&&!phone)continue;
   const key=normPhone(phone);
   if(key&&customers.some(c=>normPhone(c.phone)===key)){dup++;continue}
@@ -286,7 +317,7 @@ function addMany(list){
 }
 function parseVcf(text){
  const out=[];
- const chunks=String(text).split(/END:VCARD/i);
+ const chunks=String(text).replace(/=\r?\n/g,'').split(/END:VCARD/i);
  for(const ch of chunks){
   const fn=ch.match(/^FN[^:\r\n]*:(.*)$/im);
   const nm=ch.match(/^N[^:\r\n]*:(.*)$/im);
@@ -294,7 +325,7 @@ function parseVcf(text){
   if(!name&&nm){const p=nm[1].split(';');name=[p[1],p[0]].filter(x=>x&&x.trim()).join(' ').trim()}
   const tels=[...ch.matchAll(/^TEL[^:\r\n]*:(.*)$/gim)].map(m=>m[1].trim()).filter(Boolean);
   const unesc=x=>x.replace(/\\n/gi,' ').replace(/\\,/g,',').replace(/\\;/g,';').trim();
-  name=unesc(name);
+  name=dec(unesc(name));
   if(name||tels.length){out.push({name:name||tels[0]||'',phone:tels[0]||''})}
  }
  return out;
@@ -321,7 +352,7 @@ function parseCsv(text){
  const out=[];
  for(let i=start;i<rows.length;i++){const r=cells(rows[i]);
   if(!r.length)continue;
-  out.push({name:r[ni]||'',phone:r[pi]||''});
+  out.push({name:dec(r[ni]||''),phone:dec(r[pi]||'')});
  }
  return out;
 }
@@ -340,9 +371,10 @@ function restore(e){
  else if(d&&Array.isArray(d.log)){if(confirm('هيتم استبدال البيانات والعملاء الحاليين. تكمل؟')){data=d.log;customers=Array.isArray(d.customers)?d.customers:[];persist();persistCust();render();renderCust()}}
  else throw 0;}catch(x){alert('الملف غير صالح')}};rd.readAsText(f);
 }
+try{if(repairText()){setTimeout(function(){try{if(syncReady())syncNow(true)}catch(e){}},1500)}}catch(e){}
 try{render()}catch(e){}
 try{route()}catch(e){try{document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden')});var hh=$('homeScreen');if(hh)hh.classList.remove('hidden')}catch(x){}}
-const APP_VERSION=16;
+const APP_VERSION=17;
 var __updAutoTimer=null;
 function updShow(txt,done,withBtn){
  var b=document.getElementById('updBar');if(!b)return;
@@ -490,7 +522,7 @@ async function syncNow(quiet) {
           if (local) { data = data.filter(x => String(x.id) !== String(r.id)); changed = true; }
           continue;
         }
-        const rec = { id: r.id, name: r.name, desc: r.desc, weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
+        const rec = { id: r.id, name: dec(r.name), desc: dec(r.desc), weight: r.weight, karat: r.karat, amount: r.amount, date: r.date, updated_at: r.updated_at };
         if (!local) { data.push(rec); changed = true; }
         else if ((r.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
       }
@@ -500,7 +532,7 @@ async function syncNow(quiet) {
           if (local) { customers = customers.filter(x => String(x.id) !== String(c.id)); changed = true; }
           continue;
         }
-        const rec = { id: c.id, name: c.name, phone: c.phone, updated_at: c.updated_at };
+        const rec = { id: c.id, name: dec(c.name), phone: dec(c.phone), updated_at: c.updated_at };
         if (!local) { customers.push(rec); changed = true; }
         else if ((c.updated_at || 0) > (local.updated_at || 0)) { Object.assign(local, rec); changed = true; }
       }
